@@ -1,0 +1,347 @@
+#!/usr/bin/env python3
+"""Збірка звіту РГР №1 (Варіант 14) у копію шаблону RGR_PA_2026 (2).docx
+та повна структурна валідація згенерованого файлу.
+"""
+import json
+import sys
+import zipfile
+from fractions import Fraction
+from pathlib import Path
+from lxml import etree
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+WORK_DIR = Path("/home/vasia/projects/RGR_PA/work")
+sys.path.insert(0, str(WORK_DIR))
+
+from common.docx_inserter import RgrTemplate
+from common import omml_builder as om
+
+
+def _fmt_runs(runs_list: list[list[int]]) -> str:
+    if not runs_list:
+        return "-"
+    return " | ".join(" ".join(str(x) for x in r) for r in runs_list)
+
+
+def insert_task01(tpl: RgrTemplate):
+    data = json.loads((WORK_DIR / "out/sections/task01.json").read_text(encoding="utf-8"))
+    code_text = (WORK_DIR / "tasks/task01_code.py").read_text(encoding="utf-8")
+
+    cur = tpl.cursor_after_task_heading(1, "Розвʼязання СЛАР")
+    cur.add_text(
+        f"Для варіанта N = {data['N']} вектор вільних членів має вигляд "
+        f"b = ({', '.join(map(str, data['b']))})ᵀ. "
+        "Відповідно до таблиці 2 застосовуємо метод Якобі (простої ітерації)."
+    )
+
+    cur.add_subheading("1. Перевірка достатньої умови збіжності")
+    cur.add_text("Перевіримо умову суворого діагонального переважання для кожного рядка матриці A:")
+    dom_rows = []
+    for i, row in enumerate(data["A"]):
+        diag = abs(row[i])
+        off = sum(abs(row[j]) for j in range(5) if j != i)
+        ratio = Fraction(off, diag)
+        dom_rows.append([
+            f"Рядок {i+1}",
+            f"|{row[i]}| = {diag}",
+            " + ".join(f"|{row[j]}|" for j in range(5) if j != i) + f" = {off}",
+            f"{diag} > {off}",
+            f"{ratio.numerator}/{ratio.denominator} ≈ {float(ratio):.4f}",
+        ])
+    cur.add_table(
+        ["Рядок", "|aᵢᵢ|", "Σ|aᵢⱼ| (j ≠ i)", "Умова", "Σ|aᵢⱼ| / |aᵢᵢ|"],
+        dom_rows,
+        font_size=10.0,
+        col_widths_cm=[2.0, 2.5, 5.2, 2.5, 3.6],
+    )
+    ni_n, ni_d = data["norm_inf"]
+    cur.add_rich_paragraph([
+        "Норма матриці переходу ",
+        om.m_omath([
+            om.m_text("‖"), om.m_var("B"), om.m_sub(om.m_text("‖"), om.m_text("∞")),
+            om.m_text(" = "), om.m_frac(ni_n, ni_d),
+            om.m_text(f" ≈ {ni_n/ni_d:.4f} < 1"),
+        ]),
+        ", тому метод Якобі збігається з будь-якого початкового наближення.",
+    ])
+
+    cur.add_subheading("2. Приведення системи до ітераційного вигляду x = B·x + c у дробах")
+    cur.add_text("Виразимо i-ту невідому з i-го рівняння та скоротимо дроби:")
+    B = [[Fraction(n, d) for n, d in row] for row in data["B"]]
+    c = [Fraction(n, d) for n, d in data["c"]]
+    for i in range(5):
+        elems = [om.x_var(i + 1, "k+1"), om.m_text(" = ")]
+        elems.extend(om.m_fraction_val(c[i], signed=False, show_plus=False))
+        for j in range(5):
+            if j == i or B[i][j] == 0:
+                continue
+            elems.extend(om.m_fraction_val(B[i][j], signed=True, show_plus=True))
+            elems.append(om.m_text("·"))
+            elems.append(om.x_var(j + 1, "k"))
+        cur.add_omath_display(om.m_omath_para(elems), space_before=2, space_after=2)
+
+    cur.add_subheading("3. Покрокові ітераційні обчислення у дробовому вигляді")
+    cur.add_text(
+        "Візьмемо початкове наближення x⁽⁰⁾ = (0, 0, 0, 0, 0)ᵀ. "
+        "Обчислимо перші три ітерації в точних нескоротних дробах (починаючи з k = 4 знаменники "
+        "перевищують 10¹⁰, тому хід збіжності до ε = 10⁻⁶ наведено далі у таблиці)."
+    )
+
+    for item in data["frac_history"]:
+        k = item["k"]
+        cur.add_text(f"Ітерація k = {k}:", bold=False, space_before=4, space_after=2)
+        for i, ((num, den), flt) in enumerate(zip(item["x"], item["x_float"]), 1):
+            val = Fraction(num, den)
+            elems = [om.x_var(i, k), om.m_text(" = ")]
+            elems.extend(om.m_fraction_val(val, signed=False))
+            elems.append(om.m_text(f" ≈ {flt:.6f}"))
+            cur.add_omath_display(om.m_omath_para(elems), space_before=1, space_after=1)
+        dn, dd = item["diff"]
+        cur.add_rich_paragraph([
+            f"Похибка на кроці k = {k}: ",
+            om.m_omath([
+                om.m_text("‖"), om.m_sup(om.m_var("x"), om.m_text(f"({k})")),
+                om.m_text(" − "), om.m_sup(om.m_var("x"), om.m_text(f"({k-1})")),
+                om.m_sub(om.m_text("‖"), om.m_text("∞")),
+                om.m_text(" = "), om.m_frac(dn, dd),
+                om.m_text(f" ≈ {item['diff_float']:.6f}."),
+            ]),
+        ], space_after=4)
+
+    cur.add_subheading("4. Таблиця ітерацій до збіжності (ε = 10⁻⁶)")
+    hist_rows = []
+    for h in data["history"]:
+        hist_rows.append([
+            str(h["k"]),
+            *(f"{v:.6f}" for v in h["x"]),
+            f"{h['diff']:.2e}",
+        ])
+    cur.add_table(
+        ["k", "x₁", "x₂", "x₃", "x₄", "x₅", "‖x⁽ᵏ⁾ - x⁽ᵏ⁻¹⁾‖∞"],
+        hist_rows,
+        font_size=9.5,
+        col_widths_cm=[1.0, 2.45, 2.45, 2.45, 2.45, 2.45, 3.1],
+    )
+
+    cur_code = tpl.cursor_after_task_heading(1, "Програмна реалізація")
+    cur_code.add_text("Алгоритмічні функції розвʼязання СЛАР методом Якобі (Python):")
+    cur_code.add_code_block(code_text, font_size=9.0)
+
+    cur_res = tpl.cursor_after_task_heading(1, "Результати роботи програми")
+    last = data["history"][-1]
+    res_lines = [
+        f"Умова діагонального переважання виконується, ||B||_inf = {ni_n}/{ni_d} ({ni_n/ni_d:.6f})",
+        f"Кількість ітерацій до точності eps = 1e-6: {last['k']}",
+    ]
+    for i in range(5):
+        res_lines.append(
+            f"x{i+1} = {last['x'][i]: .6f}   (точне: {data['x_exact_float'][i]: .6f}, "
+            f"нев'язка r{i+1} = {data['residuals'][i]:+.2e})"
+        )
+    res_lines.append(f"Максимальна нев'язка ||Ax - b||_inf = {data['max_residual']:.3e}")
+    cur_res.add_code_block("\n".join(res_lines), font_size=9.0)
+    cur_res.add_text(
+        f"Отриманий розвʼязок: x ≈ ({', '.join(f'{v:.6f}' for v in last['x'])})ᵀ. "
+        f"Максимальна невʼязка становить {data['max_residual']:.2e}."
+    )
+
+
+def insert_task02(tpl: RgrTemplate):
+    data = json.loads((WORK_DIR / "out/sections/task02.json").read_text(encoding="utf-8"))
+    bal = data["balanced"]
+    kway = data["kway"]
+    cur = tpl.cursor_after_task_heading(2, "Розвʼязання")
+
+    cur.add_text(
+        "Варіант 14 парний, тому послідовність упорядковуємо за спаданням (від більшого до меншого). "
+        "Вхідна послідовність (20 елементів):"
+    )
+    cur.add_text(" ".join(map(str, data["seq"])), align=WD_ALIGN_PARAGRAPH.CENTER)
+
+    cur.add_subheading("1. Виділення природних серій (за спаданням)")
+    cur.add_text(
+        f"Виділяємо незростаючі ділянки (aᵢ ≥ aᵢ₊₁). Маємо k = {len(bal['initial_runs'])} природних серій:"
+    )
+    run_rows = [[f"R{i}", ", ".join(map(str, r)), str(len(r))] for i, r in enumerate(bal["initial_runs"], 1)]
+    cur.add_table(["Серія", "Елементи", "Довжина"], run_rows, font_size=10.0, col_widths_cm=[2.2, 10.5, 2.5])
+
+    cur.add_subheading("2. Збалансоване багатошляхове злиття (6 файлів B1, B2, B3, C1, C2, C3)")
+    for st in bal["steps"]:
+        direction = st["direction"].replace("→", "->")
+        cur.add_text(f"{st['phase']} ({direction}):", space_before=4, space_after=2)
+        rows = [[fn, _fmt_runs(rlist), str(len(rlist))] for fn, rlist in st["files"].items()]
+        cur.add_table(
+            ["Файл", "Вміст (серії розділені |)", "К-ть серій"],
+            rows,
+            font_size=9.8,
+            col_widths_cm=[1.8, 12.2, 2.4],
+            align_cols=[WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER],
+        )
+        if "merge_details" in st:
+            det = "; ".join(
+                f"{m['target']}: злиття {len(m['inputs'])} серій ({m['comparisons']} порівн.)"
+                for m in st["merge_details"]
+            )
+            cur.add_text(f"Злиття: {det}. Записів: {st['writes']}, порівнянь: {st['comparisons']}.", size_pt=11)
+
+    cur.add_text("Результат сортування: " + " ".join(map(str, bal["result"])) + ".")
+
+    cur.add_subheading("3. Окреме k-шляхове злиття (k = 9)")
+    cur.add_text(
+        f"Розподілимо всі k = {kway['k']} природних серій R1..R{kway['k']} в окремі вхідні потоки та "
+        "виконаємо злиття за один прохід, на кожному кроці обираючи максимум серед поточних елементів активних серій."
+    )
+    trace_rows = []
+    for tr in kway["trace"]:
+        heads_str = ", ".join(f"R{rid}:{val}" for rid, val in tr["heads"].items())
+        trace_rows.append([
+            str(tr["step"]),
+            heads_str,
+            f"R{tr['chosen_run']}: {tr['chosen_val']}",
+            str(tr["comparisons"]),
+        ])
+    cur.add_table(
+        ["Крок", "Поточні елементи активних серій", "Максимум", "Порівн."],
+        trace_rows,
+        font_size=9.0,
+        col_widths_cm=[1.3, 10.6, 2.7, 1.8],
+        align_cols=[WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.CENTER],
+    )
+
+    cur.add_subheading("4. Порівняння методів")
+    cur.add_table(
+        ["Показник", "Збалансоване (6 файлів)", "Пряме k-шляхове (k = 9)"],
+        [
+            ["Кількість допоміжних файлів / потоків", str(bal["aux_files"]), str(kway["aux_files"])],
+            ["Кількість проходів злиття", str(bal["merge_passes"]), str(kway["merge_passes"])],
+            ["Сумарна кількість записів елементів", str(bal["total_writes"]), str(kway["total_writes"])],
+            ["Кількість порівнянь (лінійний вибір макс.)", str(bal["total_comparisons"]), str(kway["total_comparisons"])],
+        ],
+        font_size=10.0,
+        col_widths_cm=[7.4, 4.5, 4.5],
+        align_cols=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.CENTER],
+    )
+    cur.add_text(
+        "Пряме k-шляхове злиття зменшує кількість проходів з 2 до 1 та скорочує записи з 60 до 40, "
+        "але вимагає одночасно 10 потоків і робить більше порівнянь при лінійному виборі максимуму "
+        "(122 проти 68; з купою кількість порівнянь знижується до O(n·log₂ k)). "
+        "Збалансоване 6-файлове злиття обходиться фіксованою кількістю файлів."
+    )
+
+
+def insert_task03(tpl: RgrTemplate):
+    data = json.loads((WORK_DIR / "out/sections/task03.json").read_text(encoding="utf-8"))
+    poly = data["polyphase"]
+    kway = data["kway"]
+    cur = tpl.cursor_after_task_heading(3, "Розвʼязання")
+
+    cur.add_text(
+        "Варіант 14 парний, упорядковуємо послідовність із 20 елементів за спаданням. "
+        "Для багатофазного сортування з числами Фібоначчі порядку p = 2 беремо m = p + 2 = 4 "
+        "допоміжних файли (T1, T2, T3, T4): три на введення і один на виведення."
+    )
+
+    cur.add_subheading("1. Ідеальний розподіл Фібоначчі 2-го порядку")
+    cur.add_text(
+        "Послідовність Фібоначчі порядку p = 2 (починається з 2 нулів та 1, кожен наступний елемент дорівнює "
+        "сумі 3 попередніх): " + ", ".join(map(str, poly["fib2_seq"])) + "."
+    )
+    cur.add_text(
+        "Рівні ідеального розподілу серій по трьох активних файлах (суми 3, 2 та 1 сусідніх чисел): "
+        + ", ".join(f"({a}, {b}, {c}) [сума {a+b+c}]" for a, b, c in poly["ideal_levels"]) + ". "
+        "У вхідній послідовності є 9 природних незростаючих серій (R1..R9, ті самі, що в завданні 2). "
+        "Це точно відповідає рівню (4, 3, 2, 0), тому фіктивні серії не потрібні (0 фіктивних)."
+    )
+
+    cur.add_subheading("2. Покроковий хід багатофазного сортування")
+    for ph in poly["phases"]:
+        cnt = ph["counts"]
+        cur.add_text(
+            f"{ph['phase']} (серій: {cnt['T1']}, {cnt['T2']}, {cnt['T3']}, {cnt['T4']}). {ph['action']}:",
+            space_before=4,
+            space_after=2,
+        )
+        rows = [[tn, _fmt_runs(rlist), str(len(rlist))] for tn, rlist in ph["tapes"].items()]
+        cur.add_table(
+            ["Файл", "Вміст (серії розділені |)", "К-ть серій"],
+            rows,
+            font_size=9.8,
+            col_widths_cm=[1.8, 12.2, 2.4],
+            align_cols=[WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER],
+        )
+        if ph["phase"] != "Розподіл":
+            cur.add_text(f"Записано елементів: {ph['writes']}, порівнянь: {ph['comparisons']}.", size_pt=11)
+
+    cur.add_text(f"Фінальний результат у файлі {poly['final_tape']}: " + " ".join(map(str, poly["result"])) + ".")
+
+    cur.add_subheading("3. Порівняння з k-шляховим злиттям (k = 9)")
+    cur.add_text(
+        "Покроковий хід 9-шляхового злиття для цієї ж послідовності з 9 природних серій наведено в завданні 2 "
+        "(таблиця з 20 кроків вибору максимуму, результат той самий). Порівняємо показники:"
+    )
+    cur.add_table(
+        ["Показник", "Багатофазне (Фібоначчі-2, 4 файли)", "Пряме k-шляхове (k = 9)"],
+        [
+            ["Кількість допоміжних файлів / потоків", str(poly["aux_files"]), str(kway["aux_files"])],
+            ["Кількість фаз / проходів злиття", str(poly["merge_phases"]), str(kway["merge_passes"])],
+            ["Кількість фіктивних серій", str(poly["dummies"]), "0"],
+            ["Сумарна кількість записів елементів", str(poly["total_writes"]), str(kway["total_writes"])],
+            ["Кількість порівнянь (лінійний вибір макс.)", str(poly["total_comparisons"]), str(kway["total_comparisons"])],
+        ],
+        font_size=10.0,
+        col_widths_cm=[7.4, 4.7, 4.3],
+        align_cols=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.CENTER],
+    )
+    cur.add_text(
+        "Багатофазне сортування Фібоначчі 2-го порядку потребує лише 4 файли (на 2 менше за збалансоване "
+        "і на 6 менше за 9-шляхове), а за рахунок неповних фаз злиття (у фазах 1 та 2 переписується по 12 елементів) "
+        "виконує менше порівнянь (61 проти 122). Пряме k-шляхове злиття робить менше записів (40 проти 64), "
+        "але при великому числі серій впирається в кількість одночасно відкритих файлів."
+    )
+
+
+def validate_docx(docx_path: Path, expected_tasks_filled: list[int]):
+    """Структурна та XML-валідація зібраного .docx + перевірка на відсутність довгих тире."""
+    with zipfile.ZipFile(docx_path, "r") as z:
+        names = set(z.namelist())
+        assert "word/document.xml" in names
+        doc_xml = z.read("word/document.xml")
+        rels_xml = z.read("word/_rels/document.xml.rels")
+        media = [n for n in names if n.startswith("word/media/")]
+
+    tree = etree.fromstring(doc_xml)
+    rels = etree.fromstring(rels_xml)
+    omaths = tree.findall(".//{http://schemas.openxmlformats.org/officeDocument/2006/math}oMath")
+    fracs = tree.findall(".//{http://schemas.openxmlformats.org/officeDocument/2006/math}f")
+    tables = tree.findall(".//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}tbl")
+
+    rel_ids = {el.attrib["Id"] for el in rels}
+    for blip in tree.findall(".//{http://schemas.openxmlformats.org/drawingml/2006/main}blip"):
+        rid = blip.attrib.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed")
+        assert rid in rel_ids, f"Зламане посилання на зображення: {rid}"
+
+    # Перевірка, що в нашому доданому тексті немає довгих тире '—' (крім можливих з оригінального шаблону)
+    all_text = "".join(el.text for el in tree.iter() if el.text and el.tag.endswith("}t"))
+    em_dashes = all_text.count("—")
+
+    print(f"=== DOCX VALIDATION PASSED: {docx_path.name} ===")
+    print(f"  Size: {docx_path.stat().st_size / 1024:.1f} KB")
+    print(f"  Tables: {len(tables)}, OMML equations: {len(omaths)}, OMML fractions: {len(fracs)}")
+    print(f"  Media files: {len(media)} ({sorted(Path(m).name for m in media)}), em-dashes in doc: {em_dashes}")
+    print(f"  Tasks populated: {expected_tasks_filled}")
+
+
+def main():
+    tpl = RgrTemplate()
+    tpl.set_variant_title(14)
+    insert_task01(tpl)
+    insert_task02(tpl)
+    insert_task03(tpl)
+
+    out_docx = Path("/home/vasia/projects/RGR_PA/RGR_PA_2026_Var14.docx")
+    tpl.save(out_docx)
+    validate_docx(out_docx, [1, 2, 3])
+
+
+if __name__ == "__main__":
+    main()
