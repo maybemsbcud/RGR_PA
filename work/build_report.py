@@ -686,6 +686,70 @@ def insert_task07(tpl: RgrTemplate):
     )
 
 
+def insert_task08(tpl: RgrTemplate):
+    data = json.loads((WORK_DIR / "out/sections/task08.json").read_text(encoding="utf-8"))
+    cur = tpl.cursor_after_task_heading(8, "Розвʼязання")
+
+    cur.add_text(
+        f"Заданий граф (граф Клебша) містить {data['n_vertices']} вершин і {data['n_edges']} ребер; "
+        "кожній вершині інцидентно рівно 5 ребер (граф 5-регулярний і не містить трикутників). "
+        f"Параметри алгоритму ABC для варіанта 14 (таблиця 8): {data['n_scouts']} розвідник, "
+        f"{data['n_onlookers']} фуражирів, евристика {data['heuristic']}."
+    )
+    cur.add_text(
+        "Оскільки всі вершини мають однаковий початковий нектар (степінь 5), евристика B2 на кожній ітерації "
+        "спрямовує розвідника у нерозфарбовану вершину з найбільшим ступенем насичення sat(v) "
+        "(кількістю різних кольорів серед її сусідів; при рівності беремо максимум нерозфарбованих сусідів "
+        "і менший номер вершини). У вершину відправляється min(8, deg(v)) = 5 фуражирів, які розфарбовують "
+        "нерозфарбованих сусідів першим допустимим кольором із палітри Used Colors (або додають новий з All Colors), "
+        "після чого розфарбовується сама цільова вершина і її нектар обнуляється."
+    )
+
+    cur.add_subheading("1. Покроковий хід алгоритму ABC (евристика B2)")
+    it_rows = []
+    for it in data["iterations"]:
+        nbs_txt = ", ".join(f"v{a['v']}->{a['color']}" for a in it["nb_actions"]) or "сусіди вже розфарбовані"
+        it_rows.append([
+            str(it["iter"]),
+            f"v{it['scout_v']} (sat={it['sat_before']})",
+            str(it["sent_onlookers"]),
+            nbs_txt,
+            f"v{it['scout_v']}->{it['scout_color']}",
+            ", ".join(it["used_colors"]),
+        ])
+    cur.add_table(
+        ["Іт.", "Розвідник", "Фур.", "Розфарбування сусідів", "Цільова", "Used Colors"],
+        it_rows,
+        font_size=8.8,
+        col_widths_cm=[0.9, 2.3, 1.1, 6.2, 2.2, 3.7],
+        align_cols=[
+            WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.CENTER,
+            WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.CENTER,
+        ],
+    )
+
+    cur.add_image(
+        data["figures"]["steps"],
+        width_cm=15.8,
+        caption="Рисунок 8.1. Проміжні стани розфарбування графа на ітераціях 1-4 алгоритму ABC",
+    )
+
+    cur.add_subheading("2. Фінальне розфарбування та хроматичне число")
+    cur.add_image(
+        data["figures"]["final"],
+        width_cm=12.5,
+        caption="Рисунок 8.2. Фінальне розфарбування графа після 5-ї ітерації (4 кольори, 0 конфліктів)",
+    )
+    fc = data["final_coloring"]
+    groups = {c: [v for v in range(1, 17) if fc[str(v)] == c] for c in data["used_colors"]}
+    grp_str = "; ".join(f"{c}: {{{', '.join(map(str, vs))}}}" for c, vs in groups.items())
+    cur.add_text(
+        f"За 5 ітерацій розфарбовано всі 16 вершин без жодного конфлікту на 40 ребрах. "
+        f"Класи кольорів: {grp_str}. Отримано {data['chromatic_found']} кольори, що відповідає "
+        "точному хроматичному числу графа Клебша χ(G) = 4."
+    )
+
+
 def validate_docx(docx_path: Path, expected_tasks_filled: list[int]):
     """Структурна та XML-валідація зібраного .docx + перевірка на відсутність довгих тире."""
     with zipfile.ZipFile(docx_path, "r") as z:
@@ -727,10 +791,11 @@ def main():
     insert_task05(tpl)
     insert_task06(tpl)
     insert_task07(tpl)
+    insert_task08(tpl)
 
     out_docx = Path("/home/vasia/projects/RGR_PA/RGR_PA_2026_Var14.docx")
     tpl.save(out_docx)
-    validate_docx(out_docx, [1, 2, 3, 4, 5, 6, 7])
+    validate_docx(out_docx, [1, 2, 3, 4, 5, 6, 7, 8])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,299 @@
+{
+  "n_vertices": 16,
+  "n_edges": 40,
+  "n_scouts": 1,
+  "n_onlookers": 8,
+  "heuristic": "B2",
+  "used_colors": [
+    "C1",
+    "C2",
+    "C3",
+    "C4"
+  ],
+  "chromatic_found": 4,
+  "iterations": [
+    {
+      "iter": 1,
+      "scout_v": 1,
+      "sat_before": 0,
+      "sent_onlookers": 5,
+      "neighbors_all": [
+        4,
+        5,
+        6,
+        10,
+        13
+      ],
+      "nb_actions": [
+        {
+          "v": 4,
+          "color": "C1",
+          "new_color": true
+        },
+        {
+          "v": 5,
+          "color": "C1",
+          "new_color": false
+        },
+        {
+          "v": 6,
+          "color": "C1",
+          "new_color": false
+        },
+        {
+          "v": 10,
+          "color": "C1",
+          "new_color": false
+        },
+        {
+          "v": 13,
+          "color": "C1",
+          "new_color": false
+        }
+      ],
+      "scout_color": "C2",
+      "scout_new_color": true,
+      "used_colors": [
+        "C1",
+        "C2"
+      ],
+      "colored_count": 6,
+      "coloring_snapshot": {
+        "1": "C2",
+        "2": null,
+        "3": null,
+        "4": "C1",
+        "5": "C1",
+        "6": "C1",
+        "7": null,
+        "8": null,
+        "9": null,
+        "10": "C1",
+        "11": null,
+        "12": null,
+        "13": "C1",
+        "14": null,
+        "15": null,
+        "16": null
+      }
+    },
+    {
+      "iter": 2,
+      "scout_v": 2,
+      "sat_before": 1,
+      "sent_onlookers": 5,
+      "neighbors_all": [
+        5,
+        6,
+        7,
+        8,
+        15
+      ],
+      "nb_actions": [
+        {
+          "v": 7,
+          "color": "C2",
+          "new_color": false
+        },
+        {
+          "v": 8,
+          "color": "C2",
+          "new_color": false
+        },
+        {
+          "v": 15,
+          "color": "C2",
+          "new_color": false
+        }
+      ],
+      "scout_color": "C3",
+      "scout_new_color": true,
+      "used_colors": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "colored_count": 10,
+      "coloring_snapshot": {
+        "1": "C2",
+        "2": "C3",
+        "3": null,
+        "4": "C1",
+        "5": "C1",
+        "6": "C1",
+        "7": "C2",
+        "8": "C2",
+        "9": null,
+        "10": "C1",
+        "11": null,
+        "12": null,
+        "13": "C1",
+        "14": null,
+        "15": "C2",
+        "16": null
+      }
+    },
+    {
+      "iter": 3,
+      "scout_v": 3,
+      "sat_before": 2,
+      "sent_onlookers": 5,
+      "neighbors_all": [
+        4,
+        5,
+        8,
+        9,
+        16
+      ],
+      "nb_actions": [
+        {
+          "v": 9,
+          "color": "C3",
+          "new_color": false
+        },
+        {
+          "v": 16,
+          "color": "C3",
+          "new_color": false
+        }
+      ],
+      "scout_color": "C4",
+      "scout_new_color": true,
+      "used_colors": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "colored_count": 13,
+      "coloring_snapshot": {
+        "1": "C2",
+        "2": "C3",
+        "3": "C4",
+        "4": "C1",
+        "5": "C1",
+        "6": "C1",
+        "7": "C2",
+        "8": "C2",
+        "9": "C3",
+        "10": "C1",
+        "11": null,
+        "12": null,
+        "13": "C1",
+        "14": null,
+        "15": "C2",
+        "16": "C3"
+      }
+    },
+    {
+      "iter": 4,
+      "scout_v": 11,
+      "sat_before": 3,
+      "sent_onlookers": 5,
+      "neighbors_all": [
+        5,
+        9,
+        10,
+        14,
+        15
+      ],
+      "nb_actions": [
+        {
+          "v": 14,
+          "color": "C3",
+          "new_color": false
+        }
+      ],
+      "scout_color": "C4",
+      "scout_new_color": false,
+      "used_colors": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "colored_count": 15,
+      "coloring_snapshot": {
+        "1": "C2",
+        "2": "C3",
+        "3": "C4",
+        "4": "C1",
+        "5": "C1",
+        "6": "C1",
+        "7": "C2",
+        "8": "C2",
+        "9": "C3",
+        "10": "C1",
+        "11": "C4",
+        "12": null,
+        "13": "C1",
+        "14": "C3",
+        "15": "C2",
+        "16": "C3"
+      }
+    },
+    {
+      "iter": 5,
+      "scout_v": 12,
+      "sat_before": 3,
+      "sent_onlookers": 5,
+      "neighbors_all": [
+        5,
+        7,
+        13,
+        14,
+        16
+      ],
+      "nb_actions": [],
+      "scout_color": "C4",
+      "scout_new_color": false,
+      "used_colors": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "colored_count": 16,
+      "coloring_snapshot": {
+        "1": "C2",
+        "2": "C3",
+        "3": "C4",
+        "4": "C1",
+        "5": "C1",
+        "6": "C1",
+        "7": "C2",
+        "8": "C2",
+        "9": "C3",
+        "10": "C1",
+        "11": "C4",
+        "12": "C4",
+        "13": "C1",
+        "14": "C3",
+        "15": "C2",
+        "16": "C3"
+      }
+    }
+  ],
+  "final_coloring": {
+    "1": "C2",
+    "2": "C3",
+    "3": "C4",
+    "4": "C1",
+    "5": "C1",
+    "6": "C1",
+    "7": "C2",
+    "8": "C2",
+    "9": "C3",
+    "10": "C1",
+    "11": "C4",
+    "12": "C4",
+    "13": "C1",
+    "14": "C3",
+    "15": "C2",
+    "16": "C3"
+  },
+  "figures": {
+    "steps": "/home/vasia/projects/RGR_PA/work/out/figures/t08_abc_steps.png",
+    "final": "/home/vasia/projects/RGR_PA/work/out/figures/t08_abc_final.png"
+  }
+}
