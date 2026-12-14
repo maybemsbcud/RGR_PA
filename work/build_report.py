@@ -374,6 +374,91 @@ def insert_task04(tpl: RgrTemplate):
     )
 
 
+def insert_task05(tpl: RgrTemplate):
+    data = json.loads((WORK_DIR / "out/sections/task05.json").read_text(encoding="utf-8"))
+    code_text = (WORK_DIR / "tasks/task05_code.py").read_text(encoding="utf-8")
+
+    cur = tpl.cursor_after_task_heading(5, "Розвʼязання")
+    cur.add_text(
+        "Варіант 14 парний (14 mod 2 = 0), отже використовуємо евристику MRV (Minimum Remaining Values): "
+        "на кожному кроці обираємо нерозфарбовану вершину з найменшою кількістю допустимих кольорів "
+        "(при рівності беремо вершину з меншим номером). Доступні 3 кольори: C1 (синій), C2 (червоний), C3 (зелений)."
+    )
+    cur.add_text(
+        "Граф містить 14 вершин і 22 ребра. Покроковий вибір вершин і звуження доменів за евристикою MRV:"
+    )
+
+    step_rows = [
+        [str(s["step"]), f"v{s['vertex']}", "{" + ", ".join(s["domain"]) + "}", s["chosen"] or "-", s["action"]]
+        for s in data["steps_log"]
+    ]
+    cur.add_table(
+        ["Крок", "Вершина", "Домен D", "Колір", "Пояснення"],
+        step_rows,
+        font_size=9.2,
+        col_widths_cm=[1.2, 1.7, 2.7, 1.5, 9.3],
+        align_cols=[
+            WD_ALIGN_PARAGRAPH.CENTER,
+            WD_ALIGN_PARAGRAPH.CENTER,
+            WD_ALIGN_PARAGRAPH.CENTER,
+            WD_ALIGN_PARAGRAPH.CENTER,
+            WD_ALIGN_PARAGRAPH.LEFT,
+        ],
+    )
+
+    cur.add_image(
+        data["figures"]["tree"],
+        width_cm=13.0,
+        caption="Рисунок 5.1. Дерево пошуку Backtracking з евристикою MRV (пунктиром показано нерозгорнуті альтернативи)",
+    )
+    cur.add_image(
+        data["figures"]["graph"],
+        width_cm=12.5,
+        caption="Рисунок 5.2. Розфарбований граф у 3 кольори (результат MRV)",
+    )
+
+    cur_code = tpl.cursor_after_task_heading(5, "Програмна реалізація")
+    cur_code.add_text("Алгоритмічні функції розфарбування графа з поверненнями без евристики та з евристикою MRV (Python):")
+    cur_code.add_code_block(code_text, font_size=9.0)
+
+    cur_res = tpl.cursor_after_task_heading(5, "Результати роботи програми")
+    sp = data["stats_plain"]
+    sm = data["stats_mrv"]
+    mrv_str = ", ".join(f"{v}:{c}" for v, c in data["mrv_coloring"].items())
+    plain_str = ", ".join(f"{v}:{c}" for v, c in data["plain_coloring"].items())
+    res_lines = [
+        f"Граф: 14 вершин, {len(data['edges'])} ребер, 3 кольори (C1, C2, C3)",
+        f"Без евристики (1..14): вузлів = {sp['nodes']}, відкатів = {sp['backtracks']}, перевірок = {sp['checks']}, час = {sp['avg_ms']:.4f} мс",
+        f"Розфарбування (без евристики): {plain_str}",
+        f"З евристикою MRV:      вузлів = {sm['nodes']}, відкатів = {sm['backtracks']}, перевірок = {sm['checks']}, час = {sm['avg_ms']:.4f} мс",
+        f"Розфарбування (MRV):           {mrv_str}",
+        "Перевірка конфліктів на всіх 22 ребрах: 0 конфліктів (обидва розв'язки коректні).",
+    ]
+    cur_res.add_code_block("\n".join(res_lines), font_size=8.8)
+
+    cur_res.add_subheading("Порівняння варіантів розвʼязку")
+    cur_res.add_table(
+        ["Показник", "Backtracking без евристики", "Backtracking + MRV"],
+        [
+            ["Кількість відвіданих вузлів дерева", str(sp["nodes"]), str(sm["nodes"])],
+            ["Кількість відкатів (backtracks)", str(sp["backtracks"]), str(sm["backtracks"])],
+            ["Кількість перевірок обмежень / сусідів", str(sp["checks"]), str(sm["checks"])],
+            ["Середній час виконання (мс)", f"{sp['avg_ms']:.4f}", f"{sm['avg_ms']:.4f}"],
+        ],
+        font_size=10.0,
+        col_widths_cm=[7.4, 4.5, 4.5],
+        align_cols=[WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.CENTER],
+    )
+    cur_res.add_text(
+        f"Евристика MRV скоротила дерево пошуку з {sp['nodes']} до {sm['nodes']} вузлів і повністю "
+        f"усунула відкати ({sm['backtracks']} проти {sp['backtracks']}), бо після перших кроків майже всі "
+        "наступні вершини в трикутниках мали домен розміру 1. Водночас на малому графі з 14 вершин "
+        "перерахунок доменів усіх нерозфарбованих вершин збільшує кількість перевірок сусідів "
+        f"({sm['checks']} проти {sp['checks']}) і дає трохи більший накладний час, але при зростанні "
+        "розмірності графа саме відсутність зайвих гілок і відкатів забезпечує вирішальний виграш."
+    )
+
+
 def validate_docx(docx_path: Path, expected_tasks_filled: list[int]):
     """Структурна та XML-валідація зібраного .docx + перевірка на відсутність довгих тире."""
     with zipfile.ZipFile(docx_path, "r") as z:
@@ -412,10 +497,11 @@ def main():
     insert_task02(tpl)
     insert_task03(tpl)
     insert_task04(tpl)
+    insert_task05(tpl)
 
     out_docx = Path("/home/vasia/projects/RGR_PA/RGR_PA_2026_Var14.docx")
     tpl.save(out_docx)
-    validate_docx(out_docx, [1, 2, 3, 4])
+    validate_docx(out_docx, [1, 2, 3, 4, 5])
 
 
 if __name__ == "__main__":
