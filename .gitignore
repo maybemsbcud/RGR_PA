@@ -1,0 +1,8 @@
+work/.venv/
+work/assets/ta1_*.png
+work/assets/ta2_*.png
+work/assets/l56_*.png
+**/__pycache__/
+*.pyc
+~$*.docx
+*.pdf
