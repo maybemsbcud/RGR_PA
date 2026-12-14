@@ -300,6 +300,80 @@ def insert_task03(tpl: RgrTemplate):
     )
 
 
+def insert_task04(tpl: RgrTemplate):
+    data = json.loads((WORK_DIR / "out/sections/task04.json").read_text(encoding="utf-8"))
+    cur = tpl.cursor_after_task_heading(4, "Розвʼязання")
+
+    s = tuple(data["start"])
+    g = tuple(data["goal"])
+    cur.add_text(
+        "Варіант 14 парний, тому використовуємо рекурсивний пошук за першим найкращим збігом (RBFS) "
+        "з Манхеттенською евристикою без діагональних переходів (вартість кожного кроку дорівнює 1)."
+    )
+    cur.add_text(
+        f"Пронумеруємо клітинки внутрішнього поля лабіринту 10x10 координатами (r, c), де r = 0..9 "
+        f"(номер рядка зверху вниз), c = 0..9 (номер стовпця зліва направо). "
+        f"Оскільки 14 mod 10 = 4, стартова вершина розташована у лівому стовпці на мітці %10=4: S = ({s[0]}, {s[1]}), "
+        f"а кінцева у правому стовпці на мітці %10=4: F = ({g[0]}, {g[1]})."
+    )
+    cur.add_rich_paragraph([
+        "Евристична функція (Манхеттенська відстань до цілі): ",
+        om.m_omath([
+            om.m_var("h"), om.m_text("(r, c) = |r − 5| + |c − 9|"),
+        ]),
+        f". Для стартової клітинки h(4, 0) = |4 - 5| + |0 - 9| = {data['initial_h']}. "
+        "Оцінка вузла-нащадка: f(s) = max(g(s) + h(s), f(parent)).",
+    ])
+
+    cur.add_subheading("1. Хід розвʼязку алгоритмом RBFS (дерево пошуку)")
+    cur.add_text(
+        "Алгоритм RBFS підтримує в памʼяті лише поточну гілку пошуку та її сусідні альтернативи "
+        "(лінійна памʼять O(b·d)). Якщо найкращий нащадок перевищує межу f_limit, поточне піддерево "
+        "видаляється з памʼяті, а його оновлене мінімальне значення f запамʼятовується на батьківському вузлі."
+    )
+    for line in data["phase_log"]:
+        cur.add_text("- " + line, space_before=1, space_after=2)
+
+    cur.add_image(
+        data["figures"]["phases"],
+        width_cm=16.2,
+        caption="Рисунок 4.1. Проміжні стани дерева пошуку RBFS (відкати при f_limit = 10 та f_limit = 12)",
+    )
+    cur.add_text(
+        f"Після послідовного підвищення меж f_limit (10 -> 12 -> 14 -> 16) алгоритм знаходить цільову "
+        f"вершину ({g[0]}, {g[1]}) на глибині g = {data['cost']} з f = {data['cost']}. "
+        f"Усього виконано {data['stats']['expands']} розгортань та {data['stats']['unwinds']} відкатів, "
+        f"максимальна кількість активних вузлів у памʼяті становила {data['stats']['max_active_nodes']}."
+    )
+    cur.add_image(
+        data["figures"]["final"],
+        width_cm=15.0,
+        caption="Рисунок 4.2. Фінальне активне дерево пошуку RBFS у момент досягнення цілі (5,9)",
+    )
+
+    cur.add_subheading("2. Послідовність вершин оптимального шляху")
+    path_str = " -> ".join(f"({r},{c})" for r, c in data["path"])
+    cur.add_text(f"Знайдений шлях мінімальної вартості ({data['cost']} кроків): {path_str}.")
+
+    step_rows = [
+        [str(st["step"]), f"({st['state'][0]}, {st['state'][1]})", str(st["g"]), str(st["h"]), str(st["f"])]
+        for st in data["path_steps"]
+    ]
+    cur.add_table(
+        ["Крок", "Координата (r, c)", "g(n)", "h(n)", "f(n)"],
+        step_rows,
+        font_size=9.5,
+        col_widths_cm=[2.0, 4.2, 2.5, 2.5, 2.5],
+    )
+
+    cur.add_subheading("3. Зображення шляху в лабіринті")
+    cur.add_image(
+        data["figures"]["maze"],
+        width_cm=12.2,
+        caption="Рисунок 4.3. Пронумерований лабіринт і знайдений оптимальний шлях від S (4,0) до F (5,9)",
+    )
+
+
 def validate_docx(docx_path: Path, expected_tasks_filled: list[int]):
     """Структурна та XML-валідація зібраного .docx + перевірка на відсутність довгих тире."""
     with zipfile.ZipFile(docx_path, "r") as z:
@@ -337,10 +411,11 @@ def main():
     insert_task01(tpl)
     insert_task02(tpl)
     insert_task03(tpl)
+    insert_task04(tpl)
 
     out_docx = Path("/home/vasia/projects/RGR_PA/RGR_PA_2026_Var14.docx")
     tpl.save(out_docx)
-    validate_docx(out_docx, [1, 2, 3])
+    validate_docx(out_docx, [1, 2, 3, 4])
 
 
 if __name__ == "__main__":

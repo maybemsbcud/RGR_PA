@@ -226,25 +226,25 @@ def draw_maze(
                     lbl,
                     ha="center",
                     va="center",
-                    fontsize=7.0 if (r, c) in (start, goal) else 6.8,
+                    fontsize=6.9 if (r, c) in (start, goal) else 6.7,
                     fontweight="bold" if (r, c) in (start, goal) else "normal",
                     color="#000000",
-                    zorder=4,
+                    bbox=dict(facecolor=fc, edgecolor="none", pad=1.0),
+                    zorder=5,
                 )
 
-    # Накладаємо ламану лінію шляху зі стрілками
+    # Накладаємо лінію шляху під підписами (zorder=3) із маленькими стрілками на межі клітинок
     if path and len(path) >= 2:
         for (r1, c1), (r2, c2) in zip(path, path[1:]):
             x1, y1 = c1 + 0.5, H - 1 - r1 + 0.5
             x2, y2 = c2 + 0.5, H - 1 - r2 + 0.5
-            ax.plot([x1, x2], [y1, y2], color="#000000", linewidth=1.8, zorder=3)
-            # Невелика стрілка напрямку посередині сегмента
+            ax.plot([x1, x2], [y1, y2], color="#000000", linewidth=1.4, zorder=3)
             ax.annotate(
                 "",
-                xy=(x1 + 0.62 * (x2 - x1), y1 + 0.62 * (y2 - y1)),
-                xytext=(x1 + 0.38 * (x2 - x1), y1 + 0.38 * (y2 - y1)),
-                arrowprops=dict(arrowstyle="-|>", color="#000000", lw=1.2, mutation_scale=8),
-                zorder=3,
+                xy=(x1 + 0.55 * (x2 - x1), y1 + 0.55 * (y2 - y1)),
+                xytext=(x1 + 0.45 * (x2 - x1), y1 + 0.45 * (y2 - y1)),
+                arrowprops=dict(arrowstyle="-|>", color="#000000", lw=1.1, mutation_scale=8),
+                zorder=4,
             )
 
     # Зовнішні підписи осей (номери рядків і стовпців)
