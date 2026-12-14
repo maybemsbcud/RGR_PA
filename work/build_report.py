@@ -459,6 +459,129 @@ def insert_task05(tpl: RgrTemplate):
     )
 
 
+def _fmt_bits(bits: list[int]) -> str:
+    return "{" + ",".join(map(str, bits)) + "}"
+
+
+def insert_task06(tpl: RgrTemplate):
+    data = json.loads((WORK_DIR / "out/sections/task06.json").read_text(encoding="utf-8"))
+    cur = tpl.cursor_after_task_heading(6, "Розвʼязання")
+
+    cur.add_text(
+        f"Задано 15 предметів і максимально допустиму місткість рюкзака P = {data['capacity']}. "
+        "Потрібно максимізувати сумарну вартість обраних предметів F(S) = Σ vᵢ·xᵢ за умови Σ wᵢ·xᵢ ≤ 28."
+    )
+    cur.add_rich_paragraph([
+        "Ймовірність вибору особини при пропорційній селекції: ",
+        om.m_omath([
+            om.m_sub(om.m_var("p"), om.m_var("i")),
+            om.m_text(" = "),
+            om.m_frac(
+                [om.m_var("F"), om.m_text("("), om.m_sub(om.m_var("S"), om.m_var("i")), om.m_text(")")],
+                [om.m_text("Σ "), om.m_var("F"), om.m_text("("), om.m_sub(om.m_var("S"), om.m_var("j")), om.m_text(")")],
+            ),
+        ]),
+        f". Для варіанта 14 значення ПВЧ вибору батьків: r₁ = {data['sel_r'][0]}, r₂ = {data['sel_r'][1]}. "
+        "При рівномірному схрещуванні (таблиця 6) для кожного гена j: якщо Pⱼ < 0.5, беремо ген від 1-го батька, "
+        "інакше (Pⱼ ≥ 0.5) від 2-го батька. Далі виконується 100% мутація одного гена та крок локального пошуку "
+        "із сходженням на вершину в околі N₁ (зміна одного біта з найбільшим допустимим приростом вартості).",
+    ])
+
+    cur.add_subheading("Початкова популяція (6 особин)")
+    init_rows = [
+        [ind["name"], _fmt_bits(ind["bits"]), str(ind["val"]), str(ind["wt"])]
+        for ind in data["init_pop"]
+    ]
+    cur.add_table(
+        ["Особина", "Хромосома S", "Вартість F(S)", "Вага W(S)"],
+        init_rows,
+        font_size=9.5,
+        col_widths_cm=[2.0, 9.2, 2.7, 2.5],
+        align_cols=[WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.CENTER],
+    )
+    init_best = max(data["init_pop"], key=lambda x: x["val"])
+    cur.add_text(f"Початковий рекорд: F* = {init_best['val']} ({init_best['name']}, вага {init_best['wt']}).")
+
+    for it_d in data["iterations"]:
+        it = it_d["iter"]
+        cur.add_subheading(f"Ітерація {it}")
+        cdf_rows = [
+            [
+                r["name"],
+                _fmt_bits(r["bits"]),
+                str(r["val"]),
+                str(r["wt"]),
+                f"{r['prob']:.4f}",
+                f"{r['cdf']:.4f}",
+            ]
+            for r in it_d["cdf_table"]
+        ]
+        cur.add_table(
+            ["Особина", "Хромосома", "F(S)", "W(S)", "pᵢ", "CDF"],
+            cdf_rows,
+            font_size=9.0,
+            col_widths_cm=[1.6, 7.6, 1.5, 1.5, 2.1, 2.1],
+            align_cols=[
+                WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT,
+                WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.CENTER,
+                WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.CENTER,
+            ],
+        )
+        cur.add_text(
+            f"Сума вартостей ΣF = {it_d['total_f']}. За ПВЧ ({data['sel_r'][0]}, {data['sel_r'][1]}) "
+            f"обрано батьків: {it_d['parent1']} та {it_d['parent2']}."
+        )
+
+        off_rows = []
+        for idx_o, o in enumerate(it_d["offspring"], 1):
+            if o["hc_steps"]:
+                hc_desc = "; ".join(
+                    f"ген {st['gene']}->{st['new_bit']} (F={st['val']}, W={st['wt']})"
+                    for st in o["hc_steps"]
+                )
+            else:
+                hc_desc = "локальний максимум (без змін)"
+            off_rows.append([
+                f"{o['name']} (нащ. {idx_o})",
+                f"{_fmt_bits(o['cross_bits'])}\nF={o['cross_val']}, W={o['cross_wt']}",
+                f"ген {o['mut_gene']}\nF={o['mut_val']}, W={o['mut_wt']}",
+                f"{hc_desc}\n{_fmt_bits(o['final_bits'])}\nF={o['final_val']}, W={o['final_wt']}",
+            ])
+        cur.add_table(
+            ["Нащадок", "Після схрещування", "Після мутації", "Після сходження на вершину"],
+            off_rows,
+            font_size=8.6,
+            col_widths_cm=[2.1, 5.1, 2.6, 6.6],
+            align_cols=[WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT],
+        )
+        rec = it_d["record"]
+        cur.add_text(
+            f"Додано {it_d['offspring'][0]['name']} та {it_d['offspring'][1]['name']}, "
+            f"видалено 2 найгірші особини: {', '.join(it_d['removed'])}. "
+            f"Поточний рекорд: F* = {rec['val']} ({rec['name']}, вага {rec['wt']})."
+        )
+
+    cur.add_subheading("Фінальна популяція та рекорд після 5 ітерацій")
+    final_rows = [
+        [ind["name"], _fmt_bits(ind["bits"]), str(ind["val"]), str(ind["wt"])]
+        for ind in data["iterations"][-1]["new_pop"]
+    ]
+    cur.add_table(
+        ["Особина", "Хромосома S", "Вартість F(S)", "Вага W(S)"],
+        final_rows,
+        font_size=9.5,
+        col_widths_cm=[2.0, 9.2, 2.7, 2.5],
+        align_cols=[WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.CENTER],
+    )
+    fr = data["final_record"]
+    items_taken = [str(i + 1) for i, b in enumerate(fr["bits"]) if b == 1]
+    cur.add_text(
+        f"Рекорд після 5 ітерацій ГА: {fr['name']} = {_fmt_bits(fr['bits'])} "
+        f"(обрані предмети: {', '.join(items_taken)}), сумарна вартість F* = {fr['val']}, "
+        f"вага W = {fr['wt']} ≤ {data['capacity']} (точний глобальний оптимум задачі становить {data['dp_optimum']['val']})."
+    )
+
+
 def validate_docx(docx_path: Path, expected_tasks_filled: list[int]):
     """Структурна та XML-валідація зібраного .docx + перевірка на відсутність довгих тире."""
     with zipfile.ZipFile(docx_path, "r") as z:
@@ -498,10 +621,11 @@ def main():
     insert_task03(tpl)
     insert_task04(tpl)
     insert_task05(tpl)
+    insert_task06(tpl)
 
     out_docx = Path("/home/vasia/projects/RGR_PA/RGR_PA_2026_Var14.docx")
     tpl.save(out_docx)
-    validate_docx(out_docx, [1, 2, 3, 4, 5])
+    validate_docx(out_docx, [1, 2, 3, 4, 5, 6])
 
 
 if __name__ == "__main__":
