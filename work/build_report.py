@@ -582,6 +582,110 @@ def insert_task06(tpl: RgrTemplate):
     )
 
 
+def insert_task07(tpl: RgrTemplate):
+    data = json.loads((WORK_DIR / "out/sections/task07.json").read_text(encoding="utf-8"))
+    cur = tpl.cursor_after_task_heading(7, "Розвʼязання")
+
+    cur.add_text(
+        f"Для варіанта N = {data['N']} підставляємо * = {data['N']} у матрицю відстаней D "
+        f"(d₂₅ = {data['N']}, d₄₂ = {data['N']}). Параметри алгоритму з таблиці 7: "
+        f"α = {data['alpha']}, β = {data['beta']}, ρ = {data['rho']}, стартова вершина = {data['start']}, "
+        f"Lmin = {data['L_min']}, кількість мурах M = 3."
+    )
+    cur.add_rich_paragraph([
+        "Ймовірність переходу з вершини i у невідвідану вершину j (де ηᵢⱼ = 1/dᵢⱼ): ",
+        om.m_omath([
+            om.m_sub(om.m_var("p"), om.m_text("ij")),
+            om.m_text(" = "),
+            om.m_frac(
+                [
+                    om.m_subsup(om.m_var("τ"), om.m_text("ij"), om.m_var("α")),
+                    om.m_text("·"),
+                    om.m_subsup(om.m_var("η"), om.m_text("ij"), om.m_var("β")),
+                ],
+                [
+                    om.m_text("Σ "),
+                    om.m_subsup(om.m_var("τ"), om.m_text("il"), om.m_var("α")),
+                    om.m_text("·"),
+                    om.m_subsup(om.m_var("η"), om.m_text("il"), om.m_var("β")),
+                ],
+            ),
+        ]),
+        ".",
+    ])
+    cur.add_rich_paragraph([
+        "Оновлення феромону після завершення ітерації: ",
+        om.m_omath([
+            om.m_sub(om.m_var("τ"), om.m_text("ij")),
+            om.m_text("(t+1) = (1 − ρ)·"),
+            om.m_sub(om.m_var("τ"), om.m_text("ij")),
+            om.m_text("(t) + Σ "),
+            om.m_sub(om.m_text("Δτ"), om.m_text("ij,k")),
+            om.m_text(",  де  "),
+            om.m_sub(om.m_text("Δτ"), om.m_text("ij,k")),
+            om.m_text(" = "),
+            om.m_frac([om.m_sub(om.m_var("L"), om.m_text("min"))], [om.m_sub(om.m_var("L"), om.m_var("k"))]),
+        ]),
+        " для ребер (i, j) маршруту k-ї мурахи.",
+    ])
+
+    for a in data["ants"]:
+        cur.add_subheading(f"Мураха {a['ant']} (старт у вершині {data['start']})")
+        rows = []
+        for st in a["steps"]:
+            for idx_c, c in enumerate(st["candidates"]):
+                mark = "обрано" if c["to"] == st["chosen"] else ""
+                rows.append([
+                    f"Крок {st['step']}\n({st['from']} -> ?, r={st['r']})" if idx_c == 0 else "",
+                    str(c["to"]),
+                    str(c["d"]),
+                    f"{c['tau']:.2f}",
+                    f"{c['weight']:.4f}",
+                    f"{c['prob']:.4f}",
+                    f"{c['cdf']:.4f}",
+                    mark,
+                ])
+        cur.add_table(
+            ["Перехід / ПВЧ", "j", "dᵢⱼ", "τᵢⱼ", "τ^α·η^β", "pᵢⱼ", "CDF", "Вибір"],
+            rows,
+            font_size=8.6,
+            col_widths_cm=[3.2, 0.9, 1.1, 1.3, 2.2, 2.0, 2.0, 1.8],
+        )
+        tour_str = " -> ".join(map(str, a["tour"]))
+        lens_str = " + ".join(map(str, a["edge_lens"]))
+        cur.add_text(
+            f"Остання невідвідана вершина {a['forced_last']} і повернення у {data['start']} виконуються "
+            f"однозначно. Маршрут мурахи {a['ant']}: {tour_str}. "
+            f"Довжина L{a['ant']} = {lens_str} = {a['length']}. "
+            f"Внесок феромону на пройдених ребрах: Δτ = {data['L_min']}/{a['length']} = {a['delta_tau']:.4f}."
+        )
+
+    cur.add_subheading("Оновлення матриці концентрації феромону τ(t+1)")
+    cur.add_text(
+        f"Коефіцієнт збереження феромону: 1 - ρ = 1 - {data['rho']} = {1 - data['rho']:.2f}. "
+        "Для кожного орієнтованого ребра (i, j) обчислюємо τ'ᵢⱼ = 0.11·τᵢⱼ + Σ Δτᵢⱼ,k:"
+    )
+
+    tau_rows = []
+    for i in range(5):
+        row = [str(i + 1)]
+        for j in range(5):
+            row.append("0" if i == j else f"{data['tau_new'][i][j]:.4f}")
+        tau_rows.append(row)
+    cur.add_table(
+        ["τ'ᵢⱼ", "1", "2", "3", "4", "5"],
+        tau_rows,
+        font_size=10.0,
+        col_widths_cm=[1.8, 2.7, 2.7, 2.7, 2.7, 2.7],
+    )
+    best_ant = min(data["ants"], key=lambda x: x["length"])
+    cur.add_text(
+        f"Найкращий маршрут за підсумком 1-ї ітерації має довжину L = {best_ant['length']} "
+        f"(наприклад, {' -> '.join(map(str, best_ant['tour']))}); на спільних ребрах маршрутів "
+        "1-ї та 2-ї мурах концентрація феромону зросла найбільше (до 0.8573 - 0.9299)."
+    )
+
+
 def validate_docx(docx_path: Path, expected_tasks_filled: list[int]):
     """Структурна та XML-валідація зібраного .docx + перевірка на відсутність довгих тире."""
     with zipfile.ZipFile(docx_path, "r") as z:
@@ -622,10 +726,11 @@ def main():
     insert_task04(tpl)
     insert_task05(tpl)
     insert_task06(tpl)
+    insert_task07(tpl)
 
     out_docx = Path("/home/vasia/projects/RGR_PA/RGR_PA_2026_Var14.docx")
     tpl.save(out_docx)
-    validate_docx(out_docx, [1, 2, 3, 4, 5, 6])
+    validate_docx(out_docx, [1, 2, 3, 4, 5, 6, 7])
 
 
 if __name__ == "__main__":
