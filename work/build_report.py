@@ -792,6 +792,47 @@ def insert_task09(tpl: RgrTemplate):
     )
 
 
+def insert_task10(tpl: RgrTemplate):
+    data = json.loads((WORK_DIR / "out/sections/task10.json").read_text(encoding="utf-8"))
+    cur = tpl.cursor_after_task_heading(10, "Розвʼязання")
+
+    t = data["t"]
+    cur.add_text(
+        f"Відповідно до таблиці 10 для варіанта 14 потрібно побудувати B-дерево з мінімальним ступенем "
+        f"t = {t} для послідовності з 12 ключів: {', '.join(map(str, data['keys']))}."
+    )
+    cur.add_text(
+        f"Для t = {t} кожен вузол (крім кореня) містить від t - 1 = {t - 1} до 2t - 1 = {2*t - 1} ключів "
+        f"і до 2t = {2*t} дочірніх вузлів. За класичним алгоритмом вставки (CLRS) під час спуску до листка "
+        "кожен заповнений вузол (3 ключі) симетрично розбивається навколо медіанного ключа, який піднімається "
+        "у батьківський вузол (або стає новим коренем)."
+    )
+
+    for g_idx, (a, b) in enumerate([(1, 4), (5, 8), (9, 12)], 1):
+        cur.add_subheading(f"Кроки {a}-{b}")
+        for st in data["steps"][a - 1:b]:
+            desc = " ".join(st["actions"])
+            cur.add_text(f"Крок {st['step']} (додавання {st['key']}): {desc}", space_before=1, space_after=2)
+        cur.add_image(
+            data["figures"][f"steps_{a}_{b}"],
+            width_cm=16.0,
+            caption=f"Рисунок 10.{g_idx}. Побудова B-дерева (t = {t}) на кроках {a}-{b}",
+        )
+
+    cur.add_subheading("Фінальне B-дерево та перевірка властивостей")
+    cur.add_image(
+        data["figures"]["final"],
+        width_cm=14.2,
+        caption=f"Рисунок 10.4. Фінальне B-дерево (t = {t}) після додавання всіх 12 ключів",
+    )
+    cur.add_text(
+        f"Корінь фінального дерева: [{', '.join(map(str, data['final_root']))}], висота дерева: {data['final_height']}. "
+        f"Симетричний обхід: {', '.join(map(str, data['final_inorder']))}. "
+        "Усі листки розташовані на однаковій глибині, кількість ключів у кожному вузлі належить [1, 3], "
+        "усі ключі впорядковані."
+    )
+
+
 def validate_docx(docx_path: Path, expected_tasks_filled: list[int]):
     """Структурна та XML-валідація зібраного .docx + перевірка на відсутність довгих тире."""
     with zipfile.ZipFile(docx_path, "r") as z:
@@ -815,6 +856,12 @@ def validate_docx(docx_path: Path, expected_tasks_filled: list[int]):
     # Перевірка, що в нашому доданому тексті немає довгих тире '—' (крім можливих з оригінального шаблону)
     all_text = "".join(el.text for el in tree.iter() if el.text and el.tag.endswith("}t"))
     em_dashes = all_text.count("—")
+    assert em_dashes == 0, f"Знайдено довгі тире: {em_dashes}"
+
+    # Перевірка, що жодна з наших нових таблиць не має сірого фону F0F0F0 або F8F8F8
+    for shd in tree.findall(".//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}shd"):
+        fill = (shd.attrib.get("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}fill") or "").upper()
+        assert fill not in ("F0F0F0", "F8F8F8"), f"Знайдено небажану сіру заливку: {fill}"
 
     print(f"=== DOCX VALIDATION PASSED: {docx_path.name} ===")
     print(f"  Size: {docx_path.stat().st_size / 1024:.1f} KB")
@@ -835,10 +882,11 @@ def main():
     insert_task07(tpl)
     insert_task08(tpl)
     insert_task09(tpl)
+    insert_task10(tpl)
 
     out_docx = Path("/home/vasia/projects/RGR_PA/RGR_PA_2026_Var14.docx")
     tpl.save(out_docx)
-    validate_docx(out_docx, [1, 2, 3, 4, 5, 6, 7, 8, 9])
+    validate_docx(out_docx, list(range(1, 11)))
 
 
 if __name__ == "__main__":
