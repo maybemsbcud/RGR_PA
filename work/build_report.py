@@ -750,6 +750,48 @@ def insert_task08(tpl: RgrTemplate):
     )
 
 
+def insert_task09(tpl: RgrTemplate):
+    data = json.loads((WORK_DIR / "out/sections/task09.json").read_text(encoding="utf-8"))
+    cur = tpl.cursor_after_task_heading(9, "Розвʼязання")
+
+    cur.add_text(
+        f"Відповідно до таблиці 9 для варіанта 14 потрібно побудувати червоно-чорне (RB) дерево "
+        f"для послідовності з 12 ключів: {', '.join(map(str, data['keys']))}."
+    )
+    cur.add_text(
+        "Кожен новий вузол додається як червоний (R) за правилами бінарного дерева пошуку. "
+        "Якщо батько чорний, властивості дерева зберігаються. Якщо батько червоний, виконується "
+        "балансування за класичними випадками: випадок 1 (червоний дядько - перефарбування батька, "
+        "дядька та дідуся), випадок 2 (чорний/NIL дядько, зигзаг LR/RL - малий поворот навколо батька), "
+        "випадок 3 (чорний/NIL дядько, лінія LL/RR - перефарбування і поворот навколо дідуся)."
+    )
+
+    # Розбиваємо опис і схеми на 3 логічні блоки по 4 ключі (1-4, 5-8, 9-12)
+    for g_idx, (a, b) in enumerate([(1, 4), (5, 8), (9, 12)], 1):
+        cur.add_subheading(f"Кроки {a}-{b}")
+        for st in data["steps"][a - 1:b]:
+            desc = " ".join(st["actions"])
+            cur.add_text(f"Крок {st['step']} (додавання {st['key']}): {desc}", space_before=1, space_after=2)
+        cur.add_image(
+            data["figures"][f"steps_{a}_{b}"],
+            width_cm=16.0,
+            caption=f"Рисунок 9.{g_idx}. Стан червоно-чорного дерева на кроках {a}-{b}",
+        )
+
+    cur.add_subheading("Фінальне червоно-чорне дерево та перевірка властивостей")
+    cur.add_image(
+        data["figures"]["final"],
+        width_cm=14.2,
+        caption="Рисунок 9.4. Фінальне червоно-чорне дерево після додавання всіх 12 ключів",
+    )
+    cur.add_text(
+        f"Корінь дерева: {data['final_root'][0]} (чорний). "
+        f"Симетричний обхід (in-order): {', '.join(map(str, data['final_inorder']))}. "
+        f"Чорна висота всіх шляхів від кореня до NIL-листків однакова (bh = {data['final_black_height']}), "
+        "суміжних червоних вузлів немає - усі 5 інваріантів RB-дерева виконуються."
+    )
+
+
 def validate_docx(docx_path: Path, expected_tasks_filled: list[int]):
     """Структурна та XML-валідація зібраного .docx + перевірка на відсутність довгих тире."""
     with zipfile.ZipFile(docx_path, "r") as z:
@@ -792,10 +834,11 @@ def main():
     insert_task06(tpl)
     insert_task07(tpl)
     insert_task08(tpl)
+    insert_task09(tpl)
 
     out_docx = Path("/home/vasia/projects/RGR_PA/RGR_PA_2026_Var14.docx")
     tpl.save(out_docx)
-    validate_docx(out_docx, [1, 2, 3, 4, 5, 6, 7, 8])
+    validate_docx(out_docx, [1, 2, 3, 4, 5, 6, 7, 8, 9])
 
 
 if __name__ == "__main__":

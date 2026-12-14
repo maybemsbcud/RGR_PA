@@ -1,0 +1,558 @@
+{
+  "keys": [
+    20,
+    3,
+    81,
+    11,
+    97,
+    50,
+    91,
+    35,
+    41,
+    18,
+    25,
+    8
+  ],
+  "final_inorder": [
+    3,
+    8,
+    11,
+    18,
+    20,
+    25,
+    35,
+    41,
+    50,
+    81,
+    91,
+    97
+  ],
+  "final_root": [
+    41,
+    "B"
+  ],
+  "final_black_height": 4,
+  "steps": [
+    {
+      "step": 1,
+      "key": 20,
+      "actions": [
+        "Дерево порожнє: 20 стає коренем і перефарбовується у чорний (B)."
+      ],
+      "black_height": 2,
+      "tree": {
+        "key": 20,
+        "color": "B",
+        "left": null,
+        "right": null
+      }
+    },
+    {
+      "step": 2,
+      "key": 3,
+      "actions": [
+        "Додаємо червоний вузол 3 (R) як лівий нащадок вузла 20 (B).",
+        "Батько чорний: порушень властивостей RB-дерева немає, балансування не потрібне."
+      ],
+      "black_height": 2,
+      "tree": {
+        "key": 20,
+        "color": "B",
+        "left": {
+          "key": 3,
+          "color": "R",
+          "left": null,
+          "right": null
+        },
+        "right": null
+      }
+    },
+    {
+      "step": 3,
+      "key": 81,
+      "actions": [
+        "Додаємо червоний вузол 81 (R) як правий нащадок вузла 20 (B).",
+        "Батько чорний: порушень властивостей RB-дерева немає, балансування не потрібне."
+      ],
+      "black_height": 2,
+      "tree": {
+        "key": 20,
+        "color": "B",
+        "left": {
+          "key": 3,
+          "color": "R",
+          "left": null,
+          "right": null
+        },
+        "right": {
+          "key": 81,
+          "color": "R",
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "step": 4,
+      "key": 11,
+      "actions": [
+        "Додаємо червоний вузол 11 (R) як правий нащадок вузла 3 (R).",
+        "Випадок 1 (червоний дядько 81): перефарбовуємо батька 3 і дядька 81 у чорний, дідуся 20 у червоний; переходимо до перевірки 20.",
+        "Корінь 20 перефарбовується у чорний (B)."
+      ],
+      "black_height": 3,
+      "tree": {
+        "key": 20,
+        "color": "B",
+        "left": {
+          "key": 3,
+          "color": "B",
+          "left": null,
+          "right": {
+            "key": 11,
+            "color": "R",
+            "left": null,
+            "right": null
+          }
+        },
+        "right": {
+          "key": 81,
+          "color": "B",
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    {
+      "step": 5,
+      "key": 97,
+      "actions": [
+        "Додаємо червоний вузол 97 (R) як правий нащадок вузла 81 (B).",
+        "Батько чорний: порушень властивостей RB-дерева немає, балансування не потрібне."
+      ],
+      "black_height": 3,
+      "tree": {
+        "key": 20,
+        "color": "B",
+        "left": {
+          "key": 3,
+          "color": "B",
+          "left": null,
+          "right": {
+            "key": 11,
+            "color": "R",
+            "left": null,
+            "right": null
+          }
+        },
+        "right": {
+          "key": 81,
+          "color": "B",
+          "left": null,
+          "right": {
+            "key": 97,
+            "color": "R",
+            "left": null,
+            "right": null
+          }
+        }
+      }
+    },
+    {
+      "step": 6,
+      "key": 50,
+      "actions": [
+        "Додаємо червоний вузол 50 (R) як лівий нащадок вузла 81 (B).",
+        "Батько чорний: порушень властивостей RB-дерева немає, балансування не потрібне."
+      ],
+      "black_height": 3,
+      "tree": {
+        "key": 20,
+        "color": "B",
+        "left": {
+          "key": 3,
+          "color": "B",
+          "left": null,
+          "right": {
+            "key": 11,
+            "color": "R",
+            "left": null,
+            "right": null
+          }
+        },
+        "right": {
+          "key": 81,
+          "color": "B",
+          "left": {
+            "key": 50,
+            "color": "R",
+            "left": null,
+            "right": null
+          },
+          "right": {
+            "key": 97,
+            "color": "R",
+            "left": null,
+            "right": null
+          }
+        }
+      }
+    },
+    {
+      "step": 7,
+      "key": 91,
+      "actions": [
+        "Додаємо червоний вузол 91 (R) як лівий нащадок вузла 97 (R).",
+        "Випадок 1 (червоний дядько 50): перефарбовуємо батька 97 і дядька 50 у чорний, дідуся 81 у червоний; переходимо до перевірки 81."
+      ],
+      "black_height": 3,
+      "tree": {
+        "key": 20,
+        "color": "B",
+        "left": {
+          "key": 3,
+          "color": "B",
+          "left": null,
+          "right": {
+            "key": 11,
+            "color": "R",
+            "left": null,
+            "right": null
+          }
+        },
+        "right": {
+          "key": 81,
+          "color": "R",
+          "left": {
+            "key": 50,
+            "color": "B",
+            "left": null,
+            "right": null
+          },
+          "right": {
+            "key": 97,
+            "color": "B",
+            "left": {
+              "key": 91,
+              "color": "R",
+              "left": null,
+              "right": null
+            },
+            "right": null
+          }
+        }
+      }
+    },
+    {
+      "step": 8,
+      "key": 35,
+      "actions": [
+        "Додаємо червоний вузол 35 (R) як лівий нащадок вузла 50 (B).",
+        "Батько чорний: порушень властивостей RB-дерева немає, балансування не потрібне."
+      ],
+      "black_height": 3,
+      "tree": {
+        "key": 20,
+        "color": "B",
+        "left": {
+          "key": 3,
+          "color": "B",
+          "left": null,
+          "right": {
+            "key": 11,
+            "color": "R",
+            "left": null,
+            "right": null
+          }
+        },
+        "right": {
+          "key": 81,
+          "color": "R",
+          "left": {
+            "key": 50,
+            "color": "B",
+            "left": {
+              "key": 35,
+              "color": "R",
+              "left": null,
+              "right": null
+            },
+            "right": null
+          },
+          "right": {
+            "key": 97,
+            "color": "B",
+            "left": {
+              "key": 91,
+              "color": "R",
+              "left": null,
+              "right": null
+            },
+            "right": null
+          }
+        }
+      }
+    },
+    {
+      "step": 9,
+      "key": 41,
+      "actions": [
+        "Додаємо червоний вузол 41 (R) як правий нащадок вузла 35 (R).",
+        "Випадок 2 (чорний/NIL дядько, зигзаг LR у вузлі 41): лівий поворот навколо 35.",
+        "Випадок 3 (чорний/NIL дядько, лінія LL): перефарбовуємо 41 у чорний, 50 у червоний, виконуємо правий поворот навколо 50."
+      ],
+      "black_height": 3,
+      "tree": {
+        "key": 20,
+        "color": "B",
+        "left": {
+          "key": 3,
+          "color": "B",
+          "left": null,
+          "right": {
+            "key": 11,
+            "color": "R",
+            "left": null,
+            "right": null
+          }
+        },
+        "right": {
+          "key": 81,
+          "color": "R",
+          "left": {
+            "key": 41,
+            "color": "B",
+            "left": {
+              "key": 35,
+              "color": "R",
+              "left": null,
+              "right": null
+            },
+            "right": {
+              "key": 50,
+              "color": "R",
+              "left": null,
+              "right": null
+            }
+          },
+          "right": {
+            "key": 97,
+            "color": "B",
+            "left": {
+              "key": 91,
+              "color": "R",
+              "left": null,
+              "right": null
+            },
+            "right": null
+          }
+        }
+      }
+    },
+    {
+      "step": 10,
+      "key": 18,
+      "actions": [
+        "Додаємо червоний вузол 18 (R) як правий нащадок вузла 11 (R).",
+        "Випадок 3 (чорний/NIL дядько, лінія RR): перефарбовуємо 11 у чорний, 3 у червоний, виконуємо лівий поворот навколо 3."
+      ],
+      "black_height": 3,
+      "tree": {
+        "key": 20,
+        "color": "B",
+        "left": {
+          "key": 11,
+          "color": "B",
+          "left": {
+            "key": 3,
+            "color": "R",
+            "left": null,
+            "right": null
+          },
+          "right": {
+            "key": 18,
+            "color": "R",
+            "left": null,
+            "right": null
+          }
+        },
+        "right": {
+          "key": 81,
+          "color": "R",
+          "left": {
+            "key": 41,
+            "color": "B",
+            "left": {
+              "key": 35,
+              "color": "R",
+              "left": null,
+              "right": null
+            },
+            "right": {
+              "key": 50,
+              "color": "R",
+              "left": null,
+              "right": null
+            }
+          },
+          "right": {
+            "key": 97,
+            "color": "B",
+            "left": {
+              "key": 91,
+              "color": "R",
+              "left": null,
+              "right": null
+            },
+            "right": null
+          }
+        }
+      }
+    },
+    {
+      "step": 11,
+      "key": 25,
+      "actions": [
+        "Додаємо червоний вузол 25 (R) як лівий нащадок вузла 35 (R).",
+        "Випадок 1 (червоний дядько 50): перефарбовуємо батька 35 і дядька 50 у чорний, дідуся 41 у червоний; переходимо до перевірки 41.",
+        "Випадок 2 (чорний/NIL дядько, зигзаг RL у вузлі 41): правий поворот навколо 81.",
+        "Випадок 3 (чорний/NIL дядько, лінія RR): перефарбовуємо 41 у чорний, 20 у червоний, виконуємо лівий поворот навколо 20."
+      ],
+      "black_height": 3,
+      "tree": {
+        "key": 41,
+        "color": "B",
+        "left": {
+          "key": 20,
+          "color": "R",
+          "left": {
+            "key": 11,
+            "color": "B",
+            "left": {
+              "key": 3,
+              "color": "R",
+              "left": null,
+              "right": null
+            },
+            "right": {
+              "key": 18,
+              "color": "R",
+              "left": null,
+              "right": null
+            }
+          },
+          "right": {
+            "key": 35,
+            "color": "B",
+            "left": {
+              "key": 25,
+              "color": "R",
+              "left": null,
+              "right": null
+            },
+            "right": null
+          }
+        },
+        "right": {
+          "key": 81,
+          "color": "R",
+          "left": {
+            "key": 50,
+            "color": "B",
+            "left": null,
+            "right": null
+          },
+          "right": {
+            "key": 97,
+            "color": "B",
+            "left": {
+              "key": 91,
+              "color": "R",
+              "left": null,
+              "right": null
+            },
+            "right": null
+          }
+        }
+      }
+    },
+    {
+      "step": 12,
+      "key": 8,
+      "actions": [
+        "Додаємо червоний вузол 8 (R) як правий нащадок вузла 3 (R).",
+        "Випадок 1 (червоний дядько 18): перефарбовуємо батька 3 і дядька 18 у чорний, дідуся 11 у червоний; переходимо до перевірки 11.",
+        "Випадок 1 (червоний дядько 81): перефарбовуємо батька 20 і дядька 81 у чорний, дідуся 41 у червоний; переходимо до перевірки 41.",
+        "Корінь 41 перефарбовується у чорний (B)."
+      ],
+      "black_height": 4,
+      "tree": {
+        "key": 41,
+        "color": "B",
+        "left": {
+          "key": 20,
+          "color": "B",
+          "left": {
+            "key": 11,
+            "color": "R",
+            "left": {
+              "key": 3,
+              "color": "B",
+              "left": null,
+              "right": {
+                "key": 8,
+                "color": "R",
+                "left": null,
+                "right": null
+              }
+            },
+            "right": {
+              "key": 18,
+              "color": "B",
+              "left": null,
+              "right": null
+            }
+          },
+          "right": {
+            "key": 35,
+            "color": "B",
+            "left": {
+              "key": 25,
+              "color": "R",
+              "left": null,
+              "right": null
+            },
+            "right": null
+          }
+        },
+        "right": {
+          "key": 81,
+          "color": "B",
+          "left": {
+            "key": 50,
+            "color": "B",
+            "left": null,
+            "right": null
+          },
+          "right": {
+            "key": 97,
+            "color": "B",
+            "left": {
+              "key": 91,
+              "color": "R",
+              "left": null,
+              "right": null
+            },
+            "right": null
+          }
+        }
+      }
+    }
+  ],
+  "figures": {
+    "steps_1_4": "/home/vasia/projects/RGR_PA/work/out/figures/t09_rb_steps_1_4.png",
+    "steps_5_8": "/home/vasia/projects/RGR_PA/work/out/figures/t09_rb_steps_5_8.png",
+    "steps_9_12": "/home/vasia/projects/RGR_PA/work/out/figures/t09_rb_steps_9_12.png",
+    "final": "/home/vasia/projects/RGR_PA/work/out/figures/t09_rb_final.png"
+  }
+}
